@@ -1,94 +1,134 @@
-import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
 import { signupApi } from "../api/auth.api";
 import { setAccessToken } from "../utils/token";
-import { useNavigate, Link } from "react-router-dom";
+import { signupSchema } from "../validations/auth.validation";
+import type { SignupFormData } from "../validations/auth.validation";
 
 const Signup = () => {
   const navigate = useNavigate();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    setError,
+  } = useForm<SignupFormData>({
+    resolver: zodResolver(signupSchema),
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-
+  const onSubmit = async (data: SignupFormData) => {
     try {
-      const res = await signupApi({ name, email, password });
-
-      const accessToken = res.data.accessToken;
-      setAccessToken(accessToken);
-
+      const res = await signupApi(data);
+      setAccessToken(res.data.accessToken);``
       navigate("/dashboard");
     } catch (err: any) {
-      setError(
-        err.response?.data?.message || "Signup failed"
-      );
-    } finally {
-      setLoading(false);
+      setError("root", {
+        message: err.response?.data?.message || "Signup failed",
+      });
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <form
-        onSubmit={handleSubmit}
-        className="w-96 border rounded p-6 flex flex-col gap-4"
-      >
-        <h1 className="text-lg font-medium">Signup</h1>
+  <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="w-full max-w-sm bg-white border rounded-lg shadow-sm p-6 flex flex-col gap-5"
+    >
+      {/* Header */}
+      <div className="text-center">
+        <h1 className="text-xl font-semibold">Create your account</h1>
+        <p className="text-sm text-gray-500">
+          Sign up to start testing API rate limits
+        </p>
+      </div>
 
-        {error && (
-          <p className="text-sm text-red-600">{error}</p>
-        )}
+      {/* Global error */}
+      {errors.root && (
+        <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-md px-3 py-2">
+          {errors.root.message}
+        </div>
+      )}
 
+      {/* Name */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium text-gray-700">
+          Username
+        </label>
         <input
           type="text"
-          placeholder="Username"
-          className="border px-3 py-2 rounded"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
+          placeholder="John Doe"
+          className="border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200"
+          {...register("name")}
         />
+        {errors.name && (
+          <p className="text-xs text-red-600">
+            {errors.name.message}
+          </p>
+        )}
+      </div>
 
+      {/* Email */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium text-gray-700">
+          Email
+        </label>
         <input
           type="email"
-          placeholder="Email"
-          className="border px-3 py-2 rounded"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
+          placeholder="you@example.com"
+          className="border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200"
+          {...register("email")}
         />
+        {errors.email && (
+          <p className="text-xs text-red-600">
+            {errors.email.message}
+          </p>
+        )}
+      </div>
 
+      {/* Password */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium text-gray-700">
+          Password
+        </label>
         <input
           type="password"
-          placeholder="Password"
-          className="border px-3 py-2 rounded"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
+          placeholder="••••••••"
+          className="border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200"
+          {...register("password")}
         />
+        {errors.password && (
+          <p className="text-xs text-red-600">
+            {errors.password.message}
+          </p>
+        )}
+      </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="border rounded py-2 hover:bg-gray-100"
+      {/* Submit */}
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="mt-2 bg-gray-900 text-white rounded-md py-2 text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+      >
+        {isSubmitting ? "Creating account..." : "Signup"}
+      </button>
+
+      {/* Footer */}
+      <p className="text-sm text-center text-gray-500">
+        Already have an account?{" "}
+        <Link
+          to="/login"
+          className="text-gray-900 font-medium hover:underline"
         >
-          {loading ? "Creating account..." : "Signup"}
-        </button>
+          Login
+        </Link>
+      </p>
+    </form>
+  </div>
+);
 
-        <p className="text-sm">
-          Already have an account?{" "}
-          <Link to="/login" className="underline">
-            Login
-          </Link>
-        </p>
-      </form>
-    </div>
-  );
 };
 
 export default Signup;
