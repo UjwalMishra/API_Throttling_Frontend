@@ -1,33 +1,14 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import ProtectedRoute from "./components/ProtectedRoute";
-import Signup from "./pages/Signup";
+import { RouterProvider } from "react-router-dom";
+import { AuthProvider } from "./context/AuthProvider";
+import { router } from "./router";
 
 const App = () => {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Default */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
-
-        {/* Public route */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-
-
-        {/* Protected route */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   );
 };
 
 export default App;
+

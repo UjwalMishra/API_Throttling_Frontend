@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "./api";
 
 export const loginApi = (data: {
   email: string;
@@ -14,9 +14,7 @@ export const signupApi = (data: {
 export const updateTierApi = (tier: "FREE" | "PREMIUM") =>
   api.patch("/users/tier", { tier });
 
-
 export const testRateLimitApi = () =>
   api.get("/test-rate-limit");
 
 export const logoutApi = () => api.post("/auth/logout");
-

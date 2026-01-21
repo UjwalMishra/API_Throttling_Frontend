@@ -1,22 +1,20 @@
-import { z } from "zod";
+import * as yup from "yup";
 
-export const loginSchema = z.object({
-  email: z.email("Invalid email address").min(1, "Email is required"),
-
-  password: z.string().min(6, "Password must be at least 6 characters"),
+export const loginSchema = yup.object({
+  email: yup.string().email("Invalid email address").required("Email is required"),
+  password: yup.string().min(6, "Password must be at least 6 characters").required("Password is required"),
 });
 
-export type LoginFormData = z.infer<typeof loginSchema>;
+export type LoginFormData = yup.InferType<typeof loginSchema>;
 
-export const signupSchema = z.object({
-  name: z
+export const signupSchema = yup.object({
+  name: yup
     .string()
     .min(2, "Name must be at least 2 characters")
-    .max(50, "Name is too long"),
-
-  email: z.email("Invalid email address").min(1, "Email is required"),
-
-  password: z.string().min(6, "Password must be at least 6 characters"),
+    .max(50, "Name is too long")
+    .required("Name is required"),
+  email: yup.string().email("Invalid email address").required("Email is required"),
+  password: yup.string().min(6, "Password must be at least 6 characters").required("Password is required"),
 });
 
-export type SignupFormData = z.infer<typeof signupSchema>;
+export type SignupFormData = yup.InferType<typeof signupSchema>;

@@ -1,15 +1,16 @@
 import { useNavigate, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-
-import { loginApi } from "../api/auth.api";
-import { setAccessToken } from "../utils/token";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useAuth } from "../context/AuthContext";
 import { loginSchema } from "../validations/auth.validation";
 import type { LoginFormData } from "../validations/auth.validation";
-
+import Input from "../components/ui/Input";
+import LockIcon from "../components/icons/LockIcon";
+import LoadingIcon from "../components/icons/LoadingIcon";
 
 const Login = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const {
     register,
@@ -17,101 +18,89 @@ const Login = () => {
     formState: { errors, isSubmitting },
     setError,
   } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
+    resolver: yupResolver(loginSchema),
   });
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      const res = await loginApi(data);
-      setAccessToken(res.data.accessToken);
+      await login(data.email, data.password);
       navigate("/dashboard");
     } catch (err: any) {
       setError("root", {
-        message: err.response?.data?.message || "Login failed",
+        message: err.message || "Login failed",
       });
     }
   };
 
- return (
-  <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+  return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="w-full max-w-sm bg-white border rounded-lg shadow-sm p-6 flex flex-col gap-5"
+      className="w-full bg-white/90 backdrop-blur-sm border border-gray-200 rounded-2xl shadow-2xl p-8 flex flex-col gap-6"
     >
       {/* Header */}
-      <div className="text-center">
-        <h1 className="text-xl font-semibold">Welcome back</h1>
-        <p className="text-sm text-gray-500">
+      <div className="text-center mb-2">
+        <div className="inline-flex items-center justify-center w-14 h-14 bg-black rounded-xl mb-4">
+          <LockIcon className="w-7 h-7 text-white" />
+        </div>
+        <h1 className="text-3xl font-bold text-gray-900 mb-1">Welcome Back</h1>
+        <p className="text-sm text-gray-600">
           Login to continue to your dashboard
         </p>
       </div>
 
       {/* Global error */}
       {errors.root && (
-        <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-md px-3 py-2">
-          {errors.root.message}
+        <div className="bg-red-50/80 border border-red-300 text-red-700 text-sm rounded-lg px-4 py-3 flex items-center gap-2">
+          <span>{errors.root.message}</span>
         </div>
       )}
 
       {/* Email */}
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-gray-700">
-          Email
-        </label>
-        <input
-          type="email"
-          placeholder="you@example.com"
-          className="border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200"
-          {...register("email")}
-        />
-        {errors.email && (
-          <p className="text-xs text-red-600">
-            {errors.email.message}
-          </p>
-        )}
-      </div>
+      <Input
+        label="Email"
+        type="email"
+        placeholder="you@example.com"
+        error={errors.email?.message}
+        {...register("email")}
+      />
 
       {/* Password */}
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-gray-700">
-          Password
-        </label>
-        <input
-          type="password"
-          placeholder="••••••••"
-          className="border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200"
-          {...register("password")}
-        />
-        {errors.password && (
-          <p className="text-xs text-red-600">
-            {errors.password.message}
-          </p>
-        )}
-      </div>
+      <Input
+        label="Password"
+        type="password"
+        placeholder="••••••••"
+        error={errors.password?.message}
+        {...register("password")}
+      />
 
       {/* Submit */}
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-2 bg-gray-900 text-white rounded-md py-2 text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+        className="mt-2 bg-black text-white rounded-lg py-3 text-sm font-semibold hover:bg-white hover:text-black hover:border disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 cursor-pointer transition-all duration-300"
       >
-        {isSubmitting ? "Logging in..." : "Login"}
+        {isSubmitting ? (
+          <span className="flex items-center justify-center gap-2">
+            <LoadingIcon size={28} color="black" />
+            Logging in...
+          </span>
+        ) : (
+          "Login"
+        )}
       </button>
 
       {/* Footer */}
-      <p className="text-sm text-center text-gray-500">
-        Don’t have an account?{" "}
+      <p className="text-sm text-center text-gray-600 mt-2">
+        Don't have an account?{" "}
         <Link
           to="/signup"
-          className="text-gray-900 font-medium hover:underline"
+          className="text-indigo-600 font-semibold hover:text-indigo-700 hover:underline transition-colors"
         >
-          Signup
+          Sign up
         </Link>
       </p>
     </form>
-  </div>
-);
-
+  );
 };
 
 export default Login;

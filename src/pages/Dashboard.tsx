@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { testRateLimitApi, updateTierApi } from "../api/auth.api";
-import { setAccessToken } from "../utils/token";
-import { logoutApi } from "../api/auth.api";
-import { removeAccessToken } from "../utils/token";
-import { useNavigate } from "react-router-dom";
+import { testRateLimitApi } from "../services/authService";
 import { getSecondsUntilReset } from "../utils/time";
-import { getTierFromToken } from "../utils/jwt";
+import { useAuth } from "../context/AuthContext";
+import ThunderIcon from "../components/icons/ThunderIcon";
+import LoadingIcon from "../components/icons/LoadingIcon";
+import UserIcon from "../components/icons/UserIcon";
+
 
 type RateLimitInfo = {
   limit: string;
@@ -18,43 +18,38 @@ const Dashboard = () => {
   const [status, setStatus] = useState<number | null>(null);
   const [rateInfo, setRateInfo] = useState<RateLimitInfo | null>(null);
   const [loading, setLoading] = useState(false);
-  const [currentTier, setCurrentTier] = useState<"FREE" | "PREMIUM">(
-    () => getTierFromToken() ?? "FREE"
-  );
-  const [tierLoading, setTierLoading] = useState(false);
-  const [accountMessage, setAccountMessage] = useState("");
 
-  const navigate = useNavigate();
+  const { user, updateTier } = useAuth();
+  
+  const [updatingTier, setUpdatingTier] = useState(false);
+  const [tierUpdateMessage, setTierUpdateMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
-  const handleLogout = async () => {
-    try {
-      await logoutApi();
-    } catch {
-      // even if backend fails, logout frontend
-    } finally {
-      removeAccessToken();
-      navigate("/login");
-    }
-  };
-
+  // Handle tier update via direct API call
   const handleToggleTier = async () => {
-    const nextTier = currentTier === "FREE" ? "PREMIUM" : "FREE";
-    setAccountMessage("");
-    setTierLoading(true);
+    if (!user) return;
+    
+    setUpdatingTier(true);
+    setTierUpdateMessage(null);
+    
+    const nextTier = user.tier === "FREE" ? "PREMIUM" : "FREE";
+
 
     try {
-      const res = await updateTierApi(nextTier);
+      // Use the context method which handles API call and state update
+      await updateTier(nextTier);
+      
+      setTierUpdateMessage({
+        type: 'success',
+        text: `Tier updated to ${nextTier}`
+      });
+    } catch (error: any) {
 
-      if (res.data.accessToken) {
-        setAccessToken(res.data.accessToken);
-      }
-
-      setCurrentTier(res.data.user.tier);
-      setAccountMessage(`Tier switched to ${res.data.user.tier}`);
-    } catch {
-      setAccountMessage("Failed to update tier");
+      setTierUpdateMessage({
+        type: 'error',
+        text: error.message || "Failed to update tier"
+      });
     } finally {
-      setTierLoading(false);
+      setUpdatingTier(false);
     }
   };
 
@@ -89,30 +84,34 @@ const Dashboard = () => {
     }
   };
 
- return (
-  <div className="min-h-screen bg-gray-50 py-10">
-    <div className="max-w-xl mx-auto px-4 flex flex-col gap-6">
+  return (
+    <div className="max-w-4xl mx-auto flex flex-col gap-8">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-sm text-gray-500">
-          Test API rate limits and manage your account
+      <div className="text-center">
+        <h1 className="text-4xl font-bold text-gray-900 mb-2">Dashboard</h1>
+        <p className="text-gray-600">
+          Test API rate limits and manage your account tier
         </p>
       </div>
 
-      {/* Rate Limit Tester */}
-      <div className="bg-white border rounded-lg shadow-sm p-5 flex flex-col gap-4">
+      {/* Rate Limit Tester Card */}
+      <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-2xl shadow-xl p-6 flex flex-col gap-5">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium text-lg">Rate Limit Test</h2>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-black rounded-lg flex items-center justify-center">
+              <ThunderIcon size={28} color="white"/>
+            </div>
+            <h2 className="font-bold text-xl text-gray-900">Rate Limit Test</h2>
+          </div>
           {status && (
             <span
-              className={`text-xs px-2 py-1 rounded-full ${
+              className={`text-sm px-3 py-1.5 rounded-full font-semibold ${
                 status === 200
                   ? "bg-green-100 text-green-700"
                   : "bg-red-100 text-red-700"
               }`}
             >
-              {status}
+              {status === 200 ? "✓ Success" : "✗ Failed"} ({status})
             </span>
           )}
         </div>
@@ -120,30 +119,39 @@ const Dashboard = () => {
         <button
           onClick={handleTestRequest}
           disabled={loading}
-          className="border rounded-md px-4 py-2 w-fit text-sm hover:bg-gray-100 disabled:opacity-50"
+          className="mt-2 bg-black text-white rounded-lg py-3 text-sm font-semibold hover:bg-white hover:text-black hover:border disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 cursor-pointer transition-all duration-300"
         >
-          {loading ? "Sending request..." : "Send Test Request"}
+          {loading ? (
+            <span className="flex items-center justify-center gap-2">
+             <LoadingIcon/>
+              Sending request...
+            </span>
+          ) : (
+            "Send Test Request"
+          )}
         </button>
 
         {message && (
-          <p className="text-sm text-gray-700">
-            <strong>Message:</strong> {message}
-          </p>
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <p className="text-sm text-gray-700">
+              <strong className="text-gray-900">Response:</strong> {message}
+            </p>
+          </div>
         )}
 
         {rateInfo && (
-          <div className="grid grid-cols-3 gap-3 text-sm mt-2">
-            <div className="bg-gray-50 border rounded p-2 text-center">
-              <p className="text-xs text-gray-500">Limit</p>
-              <p className="font-medium">{rateInfo.limit}</p>
+          <div className="grid grid-cols-3 gap-4 mt-2">
+            <div className="bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 rounded-xl p-4 text-center">
+              <p className="text-xs font-medium text-purple-600 mb-1">Limit</p>
+              <p className="text-2xl font-bold text-purple-900">{rateInfo.limit}</p>
             </div>
-            <div className="bg-gray-50 border rounded p-2 text-center">
-              <p className="text-xs text-gray-500">Remaining</p>
-              <p className="font-medium">{rateInfo.remaining}</p>
+            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-4 text-center">
+              <p className="text-xs font-medium text-blue-600 mb-1">Remaining</p>
+              <p className="text-2xl font-bold text-blue-900">{rateInfo.remaining}</p>
             </div>
-            <div className="bg-gray-50 border rounded p-2 text-center">
-              <p className="text-xs text-gray-500">Resets In</p>
-              <p className="font-medium">
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-4 text-center">
+              <p className="text-xs font-medium text-amber-600 mb-1">Resets In</p>
+              <p className="text-2xl font-bold text-amber-900">
                 {getSecondsUntilReset(rateInfo.reset)}s
               </p>
             </div>
@@ -151,59 +159,63 @@ const Dashboard = () => {
         )}
       </div>
 
-      {/* Account Section */}
-      <div className="bg-white border rounded-lg shadow-sm p-5 flex flex-col gap-4">
-        <h2 className="font-medium text-lg">Account</h2>
+      {/* Account Tier Card */}
+      <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-2xl shadow-xl p-6 flex flex-col gap-5">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-black rounded-lg flex items-center justify-center">
+           <UserIcon color="white" size={28}/>
+          </div>
+          <h2 className="font-bold text-xl text-gray-900">Account Tier</h2>
+        </div>
 
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-gray-500">Current Tier:</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-medium text-gray-600">Current Tier:</span>
           <span
-            className={`px-2 py-1 rounded-full text-xs font-medium ${
-              currentTier === "PREMIUM"
-                ? "bg-indigo-100 text-indigo-700"
-                : "bg-gray-100 text-gray-700"
+            className={`px-4 py-1.5 rounded-full text-sm font-bold ${
+              user?.tier === "PREMIUM"
+                ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white"
+                : "bg-gray-200 text-gray-700"
             }`}
           >
-            {currentTier}
+            {user?.tier || "FREE"}
           </span>
         </div>
 
-        {accountMessage && (
-          <p className="text-sm text-blue-600">{accountMessage}</p>
+        {tierUpdateMessage && (
+          <div className={`border rounded-lg px-4 py-3 ${
+            tierUpdateMessage.type === 'success'
+              ? "bg-green-50 border-green-200" 
+              : "bg-red-50 border-red-200"
+          }`}>
+            <p className={`text-sm font-medium ${
+              tierUpdateMessage.type === 'success' ? "text-green-700" : "text-red-700"
+            }`}>
+              {tierUpdateMessage.text}
+            </p>
+          </div>
         )}
 
         <button
           onClick={handleToggleTier}
-          disabled={tierLoading}
-          className="border rounded-md px-4 py-2 w-fit text-sm hover:bg-gray-100 disabled:opacity-50"
+          disabled={updatingTier}
+          className="mt-2 bg-black text-white rounded-lg py-3 text-sm font-semibold hover:bg-white hover:text-black hover:border disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 cursor-pointer transition-all duration-300"
         >
-          {tierLoading
-            ? "Updating..."
-            : `Switch to ${
-                currentTier === "FREE" ? "PREMIUM" : "FREE"
-              }`}
+          {updatingTier ? (
+            <span className="flex items-center justify-center gap-2">
+             <LoadingIcon />
+              Updating...
+            </span>
+          ) : (
+            `Switch to ${user?.tier === "FREE" ? "PREMIUM" : "FREE"}`
+          )}
         </button>
 
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500 italic text-center">
           * Toggle is for testing/demo purposes only
         </p>
       </div>
-
-      {/* Session */}
-      <div className="bg-white border rounded-lg shadow-sm p-5 flex flex-col gap-4">
-        <h2 className="font-medium text-lg">Session</h2>
-
-        <button
-          onClick={handleLogout}
-          className="border border-red-300 text-red-600 rounded-md px-4 py-2 w-fit text-sm hover:bg-red-50"
-        >
-          Logout
-        </button>
-      </div>
     </div>
-  </div>
-);
-
+  );
 };
 
 export default Dashboard;
