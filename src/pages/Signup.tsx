@@ -5,8 +5,8 @@ import { useAuth } from "../context/AuthContext";
 import { signupSchema } from "../validations/auth.validation";
 import type { SignupFormData } from "../validations/auth.validation";
 import Input from "../components/ui/Input";
-import AddUserIcon from "../components/icons/AddUserIcon";
-import LoadingIcon from "../components/icons/LoadingIcon";
+import Button from "../components/ui/Button";
+import { FaUserPlus } from "react-icons/fa";
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -25,9 +25,10 @@ const Signup = () => {
     try {
       await signup(data.name, data.email, data.password);
       navigate("/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const error = err as { message?: string };
       setError("root", {
-        message: err.message || "Signup failed",
+        message: error.message || "Signup failed",
       });
     }
   };
@@ -40,7 +41,7 @@ const Signup = () => {
       {/* Header */}
       <div className="text-center mb-2">
         <div className="inline-flex items-center justify-center w-14 h-14 bg-black rounded-xl mb-4">
-          <AddUserIcon color="white" size={28} />
+          <FaUserPlus color="white" size={28} />
         </div>
         <h1 className="text-3xl font-bold text-gray-900 mb-1">
           Create Account
@@ -85,20 +86,14 @@ const Signup = () => {
       />
 
       {/* Submit */}
-      <button
+      <Button
         type="submit"
-        disabled={isSubmitting}
-        className="mt-2 bg-black text-white rounded-lg py-3 text-sm font-semibold hover:bg-white hover:text-black hover:border disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 cursor-pointer transition-all duration-300"
+        isLoading={isSubmitting}
+        variant="secondary"
+        className="mt-2 py-3"
       >
-        {isSubmitting ? (
-          <span className="flex items-center justify-center gap-2">
-            <LoadingIcon size={28} color="black" />
-            Creating account...
-          </span>
-        ) : (
-          "Create Account"
-        )}
-      </button>
+        Create Account
+      </Button>
 
       {/* Footer */}
       <p className="text-sm text-center text-gray-600 mt-2">

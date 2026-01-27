@@ -1,12 +1,14 @@
+import type { User, UserTier } from "../types/auth";
+
 type JwtPayload = {
   userId: string;
   email: string;
   name: string;
-  tier: "FREE" | "PREMIUM";
+  tier: UserTier;
   exp: number;
 };
 
-export const getTierFromToken = (): "FREE" | "PREMIUM" | null => {
+export const getTierFromToken = (): UserTier | null => {
   const token = localStorage.getItem("access_token");
   if (!token) return null;
 
@@ -18,7 +20,7 @@ export const getTierFromToken = (): "FREE" | "PREMIUM" | null => {
   }
 };
 
-export const getUserFromToken = () => {
+export const getUserFromToken = (): User | null => {
   const token = localStorage.getItem("access_token");
   if (!token) return null;
 

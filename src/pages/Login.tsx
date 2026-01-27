@@ -5,12 +5,12 @@ import { useAuth } from "../context/AuthContext";
 import { loginSchema } from "../validations/auth.validation";
 import type { LoginFormData } from "../validations/auth.validation";
 import Input from "../components/ui/Input";
-import LockIcon from "../components/icons/LockIcon";
-import LoadingIcon from "../components/icons/LoadingIcon";
+import Button from "../components/ui/Button";
+import { MdLockPerson } from "react-icons/md";
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, error: authError, clearError } = useAuth();
 
   const {
     register,
@@ -23,11 +23,13 @@ const Login = () => {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
+      clearError();
       await login(data.email, data.password);
       navigate("/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const error = err as { message?: string };
       setError("root", {
-        message: err.message || "Login failed",
+        message: error.message || "Login failed",
       });
     }
   };
@@ -40,7 +42,7 @@ const Login = () => {
       {/* Header */}
       <div className="text-center mb-2">
         <div className="inline-flex items-center justify-center w-14 h-14 bg-black rounded-xl mb-4">
-          <LockIcon className="w-7 h-7 text-white" />
+          <MdLockPerson className="w-7 h-7 text-white" />
         </div>
         <h1 className="text-3xl font-bold text-gray-900 mb-1">Welcome Back</h1>
         <p className="text-sm text-gray-600">
@@ -49,9 +51,9 @@ const Login = () => {
       </div>
 
       {/* Global error */}
-      {errors.root && (
+      {(errors.root || authError) && (
         <div className="bg-red-50/80 border border-red-300 text-red-700 text-sm rounded-lg px-4 py-3 flex items-center gap-2">
-          <span>{errors.root.message}</span>
+          <span>{errors.root?.message || authError}</span>
         </div>
       )}
 
@@ -74,20 +76,14 @@ const Login = () => {
       />
 
       {/* Submit */}
-      <button
+      <Button
         type="submit"
-        disabled={isSubmitting}
-        className="mt-2 bg-black text-white rounded-lg py-3 text-sm font-semibold hover:bg-white hover:text-black hover:border disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 cursor-pointer transition-all duration-300"
+        isLoading={isSubmitting}
+        variant="secondary"
+        className="mt-2 py-3"
       >
-        {isSubmitting ? (
-          <span className="flex items-center justify-center gap-2">
-            <LoadingIcon size={28} color="black" />
-            Logging in...
-          </span>
-        ) : (
-          "Login"
-        )}
-      </button>
+        Login
+      </Button>
 
       {/* Footer */}
       <p className="text-sm text-center text-gray-600 mt-2">

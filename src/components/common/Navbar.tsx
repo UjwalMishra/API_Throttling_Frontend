@@ -1,4 +1,5 @@
 import { useAuth } from "../../context/AuthContext";
+import Button from "../ui/Button";
 
 const Navbar = () => {
   const { user, logout } = useAuth();
@@ -10,7 +11,7 @@ const Navbar = () => {
           <h1 className="text-xl font-bold text-gray-900">API Throttling</h1>
           <p className="text-xs text-gray-500">Rate Limit Demo</p>
         </div>
-        
+
         <div className="flex items-center gap-4">
           {user && (
             <>
@@ -19,20 +20,21 @@ const Navbar = () => {
                 <p className="text-xs text-gray-500">{user.email}</p>
               </div>
               <span
-                className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  user.tier === "PREMIUM"
+                className={`px-3 py-1 rounded-full text-xs font-medium ${user.tier === "PREMIUM"
                     ? "bg-indigo-100 text-indigo-700"
                     : "bg-gray-100 text-gray-700"
-                }`}
+                  }`}
               >
                 {user.tier}
               </span>
-              <button
+              <Button
                 onClick={logout}
-                className="px-4 py-2 text-sm font-medium text-red-600 border border-red-300 rounded-md hover:bg-red-50 transition-colors"
+                variant="outline"
+                size="sm"
+                className="text-red-600 border-red-300 hover:bg-red-50 hover:border-red-400"
               >
                 Logout
-              </button>
+              </Button>
             </>
           )}
         </div>

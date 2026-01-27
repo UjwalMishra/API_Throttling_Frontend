@@ -1,13 +1,5 @@
 import { createContext, useContext } from "react";
-
-export type UserTier = "FREE" | "PREMIUM";
-
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  tier: UserTier;
-}
+import type { User, UserTier } from "../types/auth";
 
 export interface AuthContextType {
   user: User | null;

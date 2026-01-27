@@ -2,9 +2,11 @@ import { useState } from "react";
 import { testRateLimitApi } from "../services/authService";
 import { getSecondsUntilReset } from "../utils/time";
 import { useAuth } from "../context/AuthContext";
-import ThunderIcon from "../components/icons/ThunderIcon";
-import LoadingIcon from "../components/icons/LoadingIcon";
-import UserIcon from "../components/icons/UserIcon";
+import { AiTwotoneThunderbolt } from "react-icons/ai";
+import { FaUser } from "react-icons/fa";
+import { AxiosError } from "axios";
+import Button from "../components/ui/Button";
+import type { UserTier } from "../types/auth";
 
 
 type RateLimitInfo = {
@@ -20,33 +22,33 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
 
   const { user, updateTier } = useAuth();
-  
+
   const [updatingTier, setUpdatingTier] = useState(false);
   const [tierUpdateMessage, setTierUpdateMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   // Handle tier update via direct API call
   const handleToggleTier = async () => {
     if (!user) return;
-    
+
     setUpdatingTier(true);
     setTierUpdateMessage(null);
-    
-    const nextTier = user.tier === "FREE" ? "PREMIUM" : "FREE";
+
+    const nextTier: UserTier = user.tier === "FREE" ? "PREMIUM" : "FREE";
 
 
     try {
       // Use the context method which handles API call and state update
       await updateTier(nextTier);
-      
+
       setTierUpdateMessage({
         type: 'success',
         text: `Tier updated to ${nextTier}`
       });
-    } catch (error: any) {
-
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
       setTierUpdateMessage({
         type: 'error',
-        text: error.message || "Failed to update tier"
+        text: error.response?.data?.message || "Failed to update tier"
       });
     } finally {
       setUpdatingTier(false);
@@ -68,16 +70,22 @@ const Dashboard = () => {
         remaining: res.headers["x-ratelimit-remaining"],
         reset: res.headers["x-ratelimit-reset"],
       });
-    } catch (err: any) {
-      setStatus(err.response?.status);
-      setMessage(err.response?.data?.message || "Request failed");
+    }
+    catch (err: unknown) {
+      if (err instanceof AxiosError) {
+        setStatus(err.response?.status ?? null);
+        setMessage(err.response?.data?.message || "Request failed");
 
-      if (err.response?.headers) {
-        setRateInfo({
-          limit: err.response.headers["x-ratelimit-limit"],
-          remaining: err.response.headers["x-ratelimit-remaining"],
-          reset: err.response.headers["x-ratelimit-reset"],
-        });
+        const headers = err.response?.headers;
+        if (headers) {
+          setRateInfo({
+            limit: headers["x-ratelimit-limit"],
+            remaining: headers["x-ratelimit-remaining"],
+            reset: headers["x-ratelimit-reset"],
+          });
+        }
+      } else {
+        setMessage("Unexpected error");
       }
     } finally {
       setLoading(false);
@@ -99,37 +107,30 @@ const Dashboard = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-black rounded-lg flex items-center justify-center">
-              <ThunderIcon size={28} color="white"/>
+              <AiTwotoneThunderbolt size={28} color="white" />
             </div>
             <h2 className="font-bold text-xl text-gray-900">Rate Limit Test</h2>
           </div>
           {status && (
             <span
-              className={`text-sm px-3 py-1.5 rounded-full font-semibold ${
-                status === 200
-                  ? "bg-green-100 text-green-700"
-                  : "bg-red-100 text-red-700"
-              }`}
+              className={`text-sm px-3 py-1.5 rounded-full font-semibold ${status === 200
+                ? "bg-green-100 text-green-700"
+                : "bg-red-100 text-red-700"
+                }`}
             >
               {status === 200 ? "✓ Success" : "✗ Failed"} ({status})
             </span>
           )}
         </div>
 
-        <button
+        <Button
           onClick={handleTestRequest}
-          disabled={loading}
-          className="mt-2 bg-black text-white rounded-lg py-3 text-sm font-semibold hover:bg-white hover:text-black hover:border disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 cursor-pointer transition-all duration-300"
+          isLoading={loading}
+          variant="secondary"
+          className="mt-2 py-3"
         >
-          {loading ? (
-            <span className="flex items-center justify-center gap-2">
-             <LoadingIcon/>
-              Sending request...
-            </span>
-          ) : (
-            "Send Test Request"
-          )}
-        </button>
+          Send Test Request
+        </Button>
 
         {message && (
           <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
@@ -163,7 +164,7 @@ const Dashboard = () => {
       <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-2xl shadow-xl p-6 flex flex-col gap-5">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-black rounded-lg flex items-center justify-center">
-           <UserIcon color="white" size={28}/>
+            <FaUser color="white" size={28} />
           </div>
           <h2 className="font-bold text-xl text-gray-900">Account Tier</h2>
         </div>
@@ -171,44 +172,35 @@ const Dashboard = () => {
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-gray-600">Current Tier:</span>
           <span
-            className={`px-4 py-1.5 rounded-full text-sm font-bold ${
-              user?.tier === "PREMIUM"
-                ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white"
-                : "bg-gray-200 text-gray-700"
-            }`}
+            className={`px-4 py-1.5 rounded-full text-sm font-bold ${user?.tier === "PREMIUM"
+              ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white"
+              : "bg-gray-200 text-gray-700"
+              }`}
           >
             {user?.tier || "FREE"}
           </span>
         </div>
 
         {tierUpdateMessage && (
-          <div className={`border rounded-lg px-4 py-3 ${
-            tierUpdateMessage.type === 'success'
-              ? "bg-green-50 border-green-200" 
-              : "bg-red-50 border-red-200"
-          }`}>
-            <p className={`text-sm font-medium ${
-              tierUpdateMessage.type === 'success' ? "text-green-700" : "text-red-700"
+          <div className={`border rounded-lg px-4 py-3 ${tierUpdateMessage.type === 'success'
+            ? "bg-green-50 border-green-200"
+            : "bg-red-50 border-red-200"
             }`}>
+            <p className={`text-sm font-medium ${tierUpdateMessage.type === 'success' ? "text-green-700" : "text-red-700"
+              }`}>
               {tierUpdateMessage.text}
             </p>
           </div>
         )}
 
-        <button
+        <Button
           onClick={handleToggleTier}
-          disabled={updatingTier}
-          className="mt-2 bg-black text-white rounded-lg py-3 text-sm font-semibold hover:bg-white hover:text-black hover:border disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 cursor-pointer transition-all duration-300"
+          isLoading={updatingTier}
+          variant="secondary"
+          className="mt-2 py-3"
         >
-          {updatingTier ? (
-            <span className="flex items-center justify-center gap-2">
-             <LoadingIcon />
-              Updating...
-            </span>
-          ) : (
-            `Switch to ${user?.tier === "FREE" ? "PREMIUM" : "FREE"}`
-          )}
-        </button>
+          {`Switch to ${user?.tier === "FREE" ? "PREMIUM" : "FREE"}`}
+        </Button>
 
         <p className="text-xs text-gray-500 italic text-center">
           * Toggle is for testing/demo purposes only

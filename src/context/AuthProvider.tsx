@@ -1,8 +1,9 @@
 import { useState, useEffect, type ReactNode } from "react";
-import { AuthContext, type User, type UserTier } from "./AuthContext";
+import { AuthContext } from "./AuthContext";
 import { setAccessToken, removeAccessToken, getAccessToken } from "../utils/token";
 import { getUserFromToken } from "../utils/jwt";
 import { loginApi, logoutApi, signupApi, updateTierApi } from "../services/authService";
+import type { User, UserTier } from "../types/auth";
 
 
 interface AuthProviderProps {
@@ -32,8 +33,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setAccessToken(res.data.accessToken);
       const userData = getUserFromToken();
       setUser(userData);
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || "Login failed";
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      const errorMessage = error.response?.data?.message || "Login failed";
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -49,8 +51,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setAccessToken(res.data.accessToken);
       const userData = getUserFromToken();
       setUser(userData);
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || "Signup failed";
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      const errorMessage = error.response?.data?.message || "Signup failed";
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -81,8 +84,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
       const userData = getUserFromToken();
       setUser(userData);
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || "Failed to update tier";
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      const errorMessage = error.response?.data?.message || "Failed to update tier";
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
